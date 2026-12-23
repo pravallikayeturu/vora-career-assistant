@@ -1,4 +1,5 @@
 import { useState } from "react";
+
 import {
   BrowserRouter,
   Routes,
@@ -7,10 +8,11 @@ import {
   useNavigate,
 } from "react-router-dom";
 
-import Signup from "./pages/Signup/signup";
+import Signup from "./pages/Signup/Signup";
 import Login from "./pages/Login/login";
 import Welcome from "./pages/Welcome/welcome";
 import Chatbot from "./pages/Chatbot/Chatbot";
+import VerifyOTP from "./pages/VerifyOTP/VerifyOTP";
 
 function AppContent() {
   const navigate = useNavigate();
@@ -19,21 +21,16 @@ function AppContent() {
     !!localStorage.getItem("vora_access_token")
   );
 
-  // Signup completed
+  // Signup completed and OTP verified
   const handleSignupSuccess = () => {
     setIsAuthenticated(true);
-
-    // IMPORTANT:
-    // Signup → Welcome
-    navigate("/welcome");
+    navigate("/welcome", { replace: true });
   };
 
   // Login completed
   const handleLoginSuccess = () => {
     setIsAuthenticated(true);
-
-    // Login → Chatbot
-    navigate("/dashboard");
+    navigate("/dashboard", { replace: true });
   };
 
   // Welcome → Chatbot
@@ -48,8 +45,7 @@ function AppContent() {
 
     setIsAuthenticated(false);
 
-    // Logout → Signup
-    navigate("/signup");
+    navigate("/signup", { replace: true });
   };
 
   return (
@@ -58,9 +54,7 @@ function AppContent() {
       {/* FIRST PAGE */}
       <Route
         path="/"
-        element={
-          <Navigate to="/signup" replace />
-        }
+        element={<Navigate to="/signup" replace />}
       />
 
       {/* SIGNUP */}
@@ -74,6 +68,18 @@ function AppContent() {
               onLogin={() => navigate("/login")}
               onSuccess={handleSignupSuccess}
             />
+          )
+        }
+      />
+
+      {/* OTP VERIFICATION */}
+      <Route
+        path="/verify-otp"
+        element={
+          isAuthenticated ? (
+            <Navigate to="/welcome" replace />
+          ) : (
+            <VerifyOTP />
           )
         }
       />

@@ -1,23 +1,27 @@
 import { useState } from "react";
 import "./signup.css";
 
-const API_BASE_URL = "https://vora-career-assistant-backend.onrender.com";
+const API_BASE_URL =
+  "https://vora-career-assistant-backend.onrender.com";
 
 function Signup({ onLogin, onSuccess }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+
+  const [showPassword, setShowPassword] = useState(false);
 
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("");
 
   const [loading, setLoading] = useState(false);
 
+  // SIGNUP FUNCTION
   const handleSignup = async (event) => {
     event.preventDefault();
 
     setMessage("");
 
-    if (!email || !password) {
+    if (!email.trim() || !password) {
       setMessage("Please enter email and password.");
       setMessageType("danger");
       return;
@@ -34,7 +38,7 @@ function Signup({ onLogin, onSuccess }) {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            email: email,
+            email: email.trim().toLowerCase(),
             password: password,
           }),
         }
@@ -57,33 +61,41 @@ function Signup({ onLogin, onSuccess }) {
         return;
       }
 
-      if (data.access && data.refresh) {
-        localStorage.setItem(
-          "vora_access_token",
-          data.access
+      // OTP SENT SUCCESSFULLY
+      if (data.email && data.message) {
+        // Store email temporarily for OTP verification
+        sessionStorage.setItem(
+          "vora_pending_email",
+          data.email
         );
 
-        localStorage.setItem(
-          "vora_refresh_token",
-          data.refresh
+        setMessage(
+          "OTP sent successfully! Please check your email for verification."
         );
 
-        onSuccess();
+        setMessageType("success");
+
+        setPassword("");
+
+        // OTP verification navigation will be connected
+        // when the VerifyOTP component is added.
       } else {
         setMessage(
-          "Account created, but authentication tokens were not returned."
+          data.message || "Signup request completed."
         );
 
-        setMessageType("warning");
+        setMessageType("success");
       }
+
     } catch (error) {
       console.error("Signup error:", error);
 
       setMessage(
-        "Cannot connect to VORA backend. Make sure Django is running."
+        "Cannot connect to VORA backend. Please try again."
       );
 
       setMessageType("danger");
+
     } finally {
       setLoading(false);
     }
@@ -110,12 +122,11 @@ function Signup({ onLogin, onSuccess }) {
 
       </nav>
 
-
       {/* MAIN */}
 
       <main className="signup-main">
 
-        {/* LEFT */}
+        {/* LEFT SECTION */}
 
         <section className="signup-left">
 
@@ -172,8 +183,7 @@ function Signup({ onLogin, onSuccess }) {
 
         </section>
 
-
-        {/* RIGHT */}
+        {/* RIGHT SECTION */}
 
         <section className="signup-right">
 
@@ -191,57 +201,122 @@ function Signup({ onLogin, onSuccess }) {
 
             </div>
 
-
             {/* MESSAGE */}
 
             {message && (
-              <div className={`signup-message ${messageType}`}>
+              <div
+                className={`signup-message ${messageType}`}
+                role="alert"
+              >
                 {message}
               </div>
             )}
 
-
-            {/* FORM */}
+            {/* SIGNUP FORM */}
 
             <form onSubmit={handleSignup}>
 
+              {/* EMAIL */}
+
               <div className="form-group">
 
-                <label>
+                <label htmlFor="signup-email">
                   Email
                 </label>
 
                 <input
+                  id="signup-email"
                   type="email"
                   placeholder="Enter your email"
                   value={email}
                   onChange={(event) =>
                     setEmail(event.target.value)
                   }
+                  autoComplete="email"
                   required
                 />
 
               </div>
 
+              {/* PASSWORD */}
 
               <div className="form-group">
 
-                <label>
+                <label htmlFor="signup-password">
                   Password
                 </label>
 
-                <input
-                  type="password"
-                  placeholder="Create a password"
-                  value={password}
-                  onChange={(event) =>
-                    setPassword(event.target.value)
-                  }
-                  required
-                />
+                <div className="password-input-wrapper">
+
+                  <input
+                    id="signup-password"
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Create a password"
+                    value={password}
+                    onChange={(event) =>
+                      setPassword(event.target.value)
+                    }
+                    autoComplete="new-password"
+                    required
+                  />
+
+                  <button
+                    type="button"
+                    className="password-toggle"
+                    onClick={() =>
+                      setShowPassword((previous) => !previous)
+                    }
+                    aria-label={
+                      showPassword
+                        ? "Hide password"
+                        : "Show password"
+                    }
+                    title={
+                      showPassword
+                        ? "Hide password"
+                        : "Show password"
+                    }
+                  >
+                    {showPassword ? (
+                      // EYE WITH SLASH
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="21"
+                        height="21"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M3 3l18 18" />
+                        <path d="M10.6 10.6a2 2 0 002.8 2.8" />
+                        <path d="M9.9 5.2A11 11 0 0112 5c5 0 9 7 9 7a15 15 0 01-3 3.5" />
+                        <path d="M6.2 6.2C3.5 8 3 12 3 12s4 7 9 7a10 10 0 004.1-.9" />
+                      </svg>
+                    ) : (
+                      // NORMAL EYE
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="21"
+                        height="21"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" />
+                        <circle cx="12" cy="12" r="3" />
+                      </svg>
+                    )}
+                  </button>
+
+                </div>
 
               </div>
 
+              {/* CREATE ACCOUNT BUTTON */}
 
               <button
                 type="submit"
@@ -254,7 +329,6 @@ function Signup({ onLogin, onSuccess }) {
               </button>
 
             </form>
-
 
             {/* LOGIN */}
 

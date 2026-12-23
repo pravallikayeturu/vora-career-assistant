@@ -1,0 +1,294 @@
+/* =========================================
+   VORA AI - OTP VERIFICATION PAGE
+========================================= */
+
+.verify-otp-page {
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 25px;
+  background: linear-gradient(135deg, #071426, #0b1d35, #071426);
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+/* =========================================
+   OTP CARD
+========================================= */
+
+.verify-otp-card {
+  width: 100%;
+  max-width: 450px;
+  padding: 42px;
+  text-align: center;
+  background: rgba(16, 31, 53, 0.96);
+  border: 1px solid rgba(0, 198, 255, 0.2);
+  border-radius: 20px;
+  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.35);
+  box-sizing: border-box;
+}
+
+/* =========================================
+   LOGO
+========================================= */
+
+.verify-otp-logo h2 {
+  margin: 0;
+  color: #00c6ff;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.verify-otp-logo p {
+  margin: 5px 0 28px;
+  color: #aab7c8;
+  font-size: 13px;
+}
+
+/* =========================================
+   EMAIL ICON
+========================================= */
+
+.verify-otp-icon {
+  width: 68px;
+  height: 68px;
+  margin: 0 auto 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(0, 198, 255, 0.12);
+  border: 1px solid rgba(0, 198, 255, 0.2);
+  color: #00c6ff;
+  font-size: 32px;
+}
+
+/* =========================================
+   HEADING
+========================================= */
+
+.verify-otp-card h1 {
+  margin-bottom: 12px;
+  color: #ffffff;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.verify-otp-description {
+  margin-bottom: 8px;
+  color: #aab7c8;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* =========================================
+   EMAIL ADDRESS
+========================================= */
+
+.verify-otp-email {
+  margin-bottom: 28px;
+  color: #00c6ff;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* =========================================
+   OTP FORM
+========================================= */
+
+.verify-otp-card form {
+  width: 100%;
+  text-align: left;
+}
+
+.verify-otp-card label {
+  display: block;
+  margin-bottom: 10px;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.verify-otp-card input {
+  width: 100%;
+  height: 52px;
+  padding: 12px;
+  border: 1px solid #34445c;
+  border-radius: 9px;
+  outline: none;
+  background: #0a1729;
+  color: #ffffff;
+  font-size: 21px;
+  text-align: center;
+  letter-spacing: 9px;
+  box-sizing: border-box;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.verify-otp-card input::placeholder {
+  color: #68788e;
+  font-size: 14px;
+  letter-spacing: 2px;
+}
+
+.verify-otp-card input:focus {
+  border-color: #00c6ff;
+  box-shadow: 0 0 0 3px rgba(0, 198, 255, 0.12);
+}
+
+/* =========================================
+   VERIFY BUTTON
+========================================= */
+
+.verify-otp-button {
+  width: 100%;
+  height: 50px;
+  margin-top: 22px;
+  border: none;
+  border-radius: 9px;
+  background: linear-gradient(90deg, #007bff, #00c6ff);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.verify-otp-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 7px 20px rgba(0, 198, 255, 0.25);
+}
+
+.verify-otp-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* =========================================
+   SUCCESS AND ERROR MESSAGES
+========================================= */
+
+.verify-otp-message {
+  margin-top: 18px;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.verify-otp-message.success {
+  color: #55e6a5;
+  background: rgba(45, 200, 130, 0.12);
+  border: 1px solid rgba(45, 200, 130, 0.2);
+}
+
+.verify-otp-message.error {
+  color: #ff7777;
+  background: rgba(255, 70, 70, 0.12);
+  border: 1px solid rgba(255, 70, 70, 0.2);
+}
+
+/* =========================================
+   RESEND OTP
+========================================= */
+
+.resend-otp-section {
+  margin-top: 27px;
+}
+
+.resend-otp-section p {
+  margin-bottom: 8px;
+  color: #aab7c8;
+  font-size: 13px;
+}
+
+.resend-otp-section button {
+  padding: 5px 10px;
+  border: none;
+  background: transparent;
+  color: #00c6ff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.resend-otp-section button:hover:not(:disabled) {
+  color: #ffffff;
+}
+
+.resend-otp-section button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* =========================================
+   BACK TO SIGNUP
+========================================= */
+
+.back-to-signup {
+  margin-top: 22px;
+  padding: 8px 12px;
+  border: none;
+  background: transparent;
+  color: #aab7c8;
+  font-size: 13px;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.back-to-signup:hover {
+  color: #00c6ff;
+}
+
+/* =========================================
+   TABLET RESPONSIVENESS
+========================================= */
+
+@media (max-width: 768px) {
+  .verify-otp-card {
+    max-width: 430px;
+    padding: 35px 30px;
+  }
+
+  .verify-otp-card h1 {
+    font-size: 24px;
+  }
+}
+
+/* =========================================
+   MOBILE RESPONSIVENESS
+========================================= */
+
+@media (max-width: 480px) {
+  .verify-otp-page {
+    padding: 18px;
+  }
+
+  .verify-otp-card {
+    padding: 30px 22px;
+    border-radius: 16px;
+  }
+
+  .verify-otp-logo h2 {
+    font-size: 25px;
+  }
+
+  .verify-otp-card h1 {
+    font-size: 22px;
+  }
+
+  .verify-otp-card input {
+    height: 48px;
+    font-size: 19px;
+  }
+
+  .verify-otp-button {
+    height: 47px;
+  }
+}
