@@ -3,11 +3,14 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import "./Chatbot.css";
 
-const API_BASE_URL = "https://vora-career-assistant-backend.onrender.com";
+// LOCAL TESTING
+const API_BASE_URL = "http://127.0.0.1:8000";
+
+// PRODUCTION BACKEND
+// const API_BASE_URL = "https://vora-career-assistant-backend.onrender.com";
 
 const ACCESS_TOKEN_KEY = "vora_access_token";
 const REFRESH_TOKEN_KEY = "vora_refresh_token";
-const CHATS_KEY = "vora_chats";
 const CURRENT_CHAT_KEY = "vora_current_chat_id";
 
 function createChatId() {
@@ -19,31 +22,20 @@ function createChatId() {
 
 function createNewChat() {
   return {
-    id: createChatId(),
+    id: null,
+    localId: createChatId(),
     title: "New Chat",
     messages: [],
     updatedAt: Date.now(),
   };
 }
 
-function loadSavedChats() {
-  try {
-    const saved = JSON.parse(
-      localStorage.getItem(CHATS_KEY) || "[]"
-    );
-
-    return Array.isArray(saved) ? saved : [];
-  } catch (error) {
-    console.error("Unable to load chat history:", error);
-    return [];
-  }
-}
-
 function Chatbot() {
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState([]);
-  const [chats, setChats] = useState(loadSavedChats);
-  const [currentChatId, setCurrentChatId] = useState(null);
+  const [chats, setChats] = useState([]);
+  const [currentChatLocalId, setCurrentChatLocalId] =
+    useState(null);
 
   const [loading, setLoading] = useState(false);
   const [uploadingResume, setUploadingResume] = useState(false);
@@ -56,123 +48,23 @@ function Chatbot() {
 
   const messagesEndRef = useRef(null);
   const sendingRef = useRef(false);
-  const currentChatIdRef = useRef(null);
+  const currentChatLocalIdRef = useRef(null);
   const resumeInputRef = useRef(null);
 
-  // Restore the existing conversation after refreshing the browser.
-  useEffect(() => {
-    const savedChats = loadSavedChats();
-    const savedCurrentChatId = sessionStorage.getItem(
-      CURRENT_CHAT_KEY
+  // --------------------------------------------------
+  // GET CURRENT CHAT
+  // --------------------------------------------------
+
+  function getCurrentChat() {
+    return chats.find(
+      (chat) => chat.localId === currentChatLocalIdRef.current
     );
+  }
 
-    setChats(savedChats);
+  // --------------------------------------------------
+  // REFRESH ACCESS TOKEN
+  // --------------------------------------------------
 
-    const existingChat = savedChats.find(
-      (chat) => chat.id === savedCurrentChatId
-    );
-
-    if (existingChat) {
-      currentChatIdRef.current = existingChat.id;
-      setCurrentChatId(existingChat.id);
-      setMessages(existingChat.messages || []);
-      return;
-    }
-
-    const newChat = createNewChat();
-
-    currentChatIdRef.current = newChat.id;
-    setCurrentChatId(newChat.id);
-    setMessages([]);
-
-    sessionStorage.setItem(CURRENT_CHAT_KEY, newChat.id);
-  }, []);
-
-  // Save conversations to localStorage.
-  useEffect(() => {
-    localStorage.setItem(CHATS_KEY, JSON.stringify(chats));
-  }, [chats]);
-
-  // Save messages and update the chat title.
-  useEffect(() => {
-    if (!currentChatId) return;
-
-    currentChatIdRef.current = currentChatId;
-
-    sessionStorage.setItem(CURRENT_CHAT_KEY, currentChatId);
-
-    setChats((previousChats) => {
-      const existingChat = previousChats.find(
-        (chat) => chat.id === currentChatId
-      );
-
-      const firstUserMessage = messages.find(
-        (message) => message.role === "user"
-      );
-
-      let title = firstUserMessage?.text?.trim() || "New Chat";
-
-      if (title.length > 45) {
-        title = `${title.substring(0, 45)}...`;
-      }
-
-      const updatedChat = {
-        id: currentChatId,
-        title,
-        messages,
-        updatedAt: Date.now(),
-      };
-
-      // Never replace a saved conversation with an empty conversation.
-      if (messages.length === 0 && existingChat) {
-        return previousChats;
-      }
-
-      if (!existingChat && messages.length === 0) {
-        return previousChats;
-      }
-
-      const updatedChats = existingChat
-        ? previousChats.map((chat) =>
-            chat.id === currentChatId ? updatedChat : chat
-          )
-        : [updatedChat, ...previousChats];
-
-      localStorage.setItem(
-        CHATS_KEY,
-        JSON.stringify(updatedChats)
-      );
-
-      return updatedChats;
-    });
-  }, [messages, currentChatId]);
-
-  // Scroll to the newest message.
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({
-      behavior: "smooth",
-      block: "nearest",
-    });
-  }, [messages, loading]);
-
-  // Escape exits fullscreen mode.
-  useEffect(() => {
-    function handleEscape(event) {
-      if (event.key === "Escape") {
-        setIsExpanded(false);
-        setHistoryOpen(false);
-        setMenuOpen(false);
-      }
-    }
-
-    window.addEventListener("keydown", handleEscape);
-
-    return () => {
-      window.removeEventListener("keydown", handleEscape);
-    };
-  }, []);
-
-  // Refresh the access token using the saved refresh token.
   async function refreshAccessToken() {
     const refreshToken = localStorage.getItem(
       REFRESH_TOKEN_KEY
@@ -180,7 +72,7 @@ function Chatbot() {
 
     if (!refreshToken) {
       throw new Error(
-        "SESSION_EXPIRED: No refresh token found. Please sign in again."
+        "SESSION_EXPIRED: Please sign in again."
       );
     }
 
@@ -212,18 +104,25 @@ function Chatbot() {
       localStorage.removeItem(REFRESH_TOKEN_KEY);
 
       throw new Error(
-        "SESSION_EXPIRED: Your refresh token is invalid or expired. Please sign in again."
+        "SESSION_EXPIRED: Your session has expired. Please sign in again."
       );
     }
 
     localStorage.setItem(ACCESS_TOKEN_KEY, data.access);
 
     if (data.refresh) {
-      localStorage.setItem(REFRESH_TOKEN_KEY, data.refresh);
+      localStorage.setItem(
+        REFRESH_TOKEN_KEY,
+        data.refresh
+      );
     }
 
     return data.access;
   }
+
+  // --------------------------------------------------
+  // GET ACCESS TOKEN
+  // --------------------------------------------------
 
   async function getAccessToken() {
     let accessToken = localStorage.getItem(
@@ -237,21 +136,284 @@ function Chatbot() {
     return accessToken;
   }
 
-  async function sendChatRequest(text, accessToken) {
-    return fetch(`${API_BASE_URL}/api/career/chatbot/`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${accessToken}`,
-      },
-      body: JSON.stringify({
-        question: text,
-        message: text,
-      }),
-    });
+  // --------------------------------------------------
+  // AUTHENTICATED API REQUEST
+  // --------------------------------------------------
+
+  async function authenticatedRequest(url, options = {}) {
+    let accessToken = await getAccessToken();
+
+    const makeRequest = (token) => {
+      const headers = {
+        ...options.headers,
+        Authorization: `Bearer ${token}`,
+      };
+
+      return fetch(url, {
+        ...options,
+        headers,
+      });
+    };
+
+    let response = await makeRequest(accessToken);
+
+    if (response.status === 401) {
+      accessToken = await refreshAccessToken();
+
+      response = await makeRequest(accessToken);
+    }
+
+    if (response.status === 401) {
+      throw new Error(
+        "SESSION_EXPIRED: Please sign in again."
+      );
+    }
+
+    return response;
   }
 
-  // Send a message to the VORA chatbot.
+  // --------------------------------------------------
+  // LOAD CHAT HISTORY FROM POSTGRESQL
+  // --------------------------------------------------
+
+  async function loadChatHistory() {
+    try {
+      const response = await authenticatedRequest(
+        `${API_BASE_URL}/api/career/chat-history/`,
+        {
+          method: "GET",
+        }
+      );
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(
+          data.error ||
+            data.detail ||
+            "Unable to load chat history."
+        );
+      }
+
+      const savedChats = Array.isArray(data.chats)
+        ? data.chats
+        : [];
+
+      const formattedChats = savedChats.map((chat) => ({
+        id: chat.id,
+        localId: `server-${chat.id}`,
+        title: chat.title || "New Chat",
+        messages: Array.isArray(chat.messages)
+          ? chat.messages
+          : [],
+        updatedAt: chat.updated_at
+          ? new Date(chat.updated_at).getTime()
+          : Date.now(),
+      }));
+
+      setChats(formattedChats);
+
+      const savedCurrentChatId = sessionStorage.getItem(
+        CURRENT_CHAT_KEY
+      );
+
+      const existingChat = formattedChats.find(
+        (chat) =>
+          String(chat.id) === savedCurrentChatId
+      );
+
+      const selectedChat =
+        existingChat || formattedChats[0];
+
+      if (selectedChat) {
+        currentChatLocalIdRef.current =
+          selectedChat.localId;
+
+        setCurrentChatLocalId(selectedChat.localId);
+        setMessages(selectedChat.messages);
+      } else {
+        const newChat = createNewChat();
+
+        currentChatLocalIdRef.current = newChat.localId;
+
+        setCurrentChatLocalId(newChat.localId);
+        setMessages([]);
+      }
+    } catch (error) {
+      console.error("Chat history error:", error);
+
+      setErrorMessage(
+        error.message
+          .replace("SESSION_EXPIRED: ", "")
+          .replace("BACKEND_UNAVAILABLE: ", "")
+      );
+
+      if (error.message.includes("SESSION_EXPIRED:")) {
+        handleLogout();
+      }
+    }
+  }
+
+  // --------------------------------------------------
+  // INITIALIZE CHAT HISTORY
+  // --------------------------------------------------
+
+  useEffect(() => {
+    loadChatHistory();
+
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // --------------------------------------------------
+  // SAVE OR UPDATE CHAT IN POSTGRESQL
+  // --------------------------------------------------
+
+  async function saveChatConversation(chat, chatMessages) {
+    if (!chat || !Array.isArray(chatMessages)) {
+      return null;
+    }
+
+    if (chatMessages.length === 0) {
+      return chat;
+    }
+
+    let title =
+      chatMessages.find(
+        (message) => message.role === "user"
+      )?.text?.trim() || "New Chat";
+
+    if (title.length > 45) {
+      title = `${title.substring(0, 45)}...`;
+    }
+
+    const payload = {
+      title,
+      messages: chatMessages,
+    };
+
+    // Existing database conversation
+    if (chat.id !== null && chat.id !== undefined) {
+      payload.id = chat.id;
+    }
+
+    const response = await authenticatedRequest(
+      `${API_BASE_URL}/api/career/chat-history/save/`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      }
+    );
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(
+        data.error ||
+          data.detail ||
+          "Unable to save chat history."
+      );
+    }
+
+    const updatedChat = {
+      ...chat,
+      id: data.id,
+      title: data.title || title,
+      messages: data.messages || chatMessages,
+      updatedAt: Date.now(),
+    };
+
+    // Update React state with the database ID.
+    setChats((previousChats) => {
+      const existing = previousChats.find(
+        (item) => item.localId === chat.localId
+      );
+
+      if (existing) {
+        return previousChats
+          .map((item) =>
+            item.localId === chat.localId
+              ? updatedChat
+              : item
+          )
+          .sort(
+            (a, b) => b.updatedAt - a.updatedAt
+          );
+      }
+
+      return [updatedChat, ...previousChats];
+    });
+
+    // Store only the selected conversation ID in sessionStorage.
+    if (
+      currentChatLocalIdRef.current === chat.localId
+    ) {
+      sessionStorage.setItem(
+        CURRENT_CHAT_KEY,
+        String(data.id)
+      );
+    }
+
+    return updatedChat;
+  }
+
+  // --------------------------------------------------
+  // SCROLL TO NEWEST MESSAGE
+  // --------------------------------------------------
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "nearest",
+    });
+  }, [messages, loading]);
+
+  // --------------------------------------------------
+  // ESCAPE KEY
+  // --------------------------------------------------
+
+  useEffect(() => {
+    function handleEscape(event) {
+      if (event.key === "Escape") {
+        setIsExpanded(false);
+        setHistoryOpen(false);
+        setMenuOpen(false);
+      }
+    }
+
+    window.addEventListener("keydown", handleEscape);
+
+    return () => {
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
+
+  // --------------------------------------------------
+  // SEND CHAT REQUEST TO GEMINI
+  // --------------------------------------------------
+
+  async function sendChatRequest(text) {
+    return authenticatedRequest(
+      `${API_BASE_URL}/api/career/chatbot/`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          question: text,
+          message: text,
+        }),
+      }
+    );
+  }
+
+  // --------------------------------------------------
+  // SEND MESSAGE
+  // --------------------------------------------------
+
   async function sendQuestion() {
     const trimmedQuestion = question.trim();
 
@@ -263,7 +425,7 @@ function Chatbot() {
       return;
     }
 
-    if (!currentChatIdRef.current) {
+    if (!currentChatLocalIdRef.current) {
       setErrorMessage(
         "Please start a new chat and try again."
       );
@@ -276,7 +438,12 @@ function Chatbot() {
     setUploadMessage("");
     setQuestion("");
 
-    const chatIdForRequest = currentChatIdRef.current;
+    const chatLocalIdForRequest =
+      currentChatLocalIdRef.current;
+
+    const chatForRequest =
+      getCurrentChat() ||
+      createNewChat();
 
     const userMessage = {
       role: "user",
@@ -284,35 +451,19 @@ function Chatbot() {
       timestamp: Date.now(),
     };
 
-    setMessages((previousMessages) => [
-      ...previousMessages,
+    const previousMessages = [
+      ...messages,
       userMessage,
-    ]);
+    ];
+
+    setMessages(previousMessages);
 
     try {
-      let accessToken = await getAccessToken();
-
-      let response = await sendChatRequest(
-        trimmedQuestion,
-        accessToken
+      const response = await sendChatRequest(
+        trimmedQuestion
       );
 
-      if (response.status === 401) {
-        accessToken = await refreshAccessToken();
-
-        response = await sendChatRequest(
-          trimmedQuestion,
-          accessToken
-        );
-      }
-
       const data = await response.json().catch(() => ({}));
-
-      if (response.status === 401) {
-        throw new Error(
-          "SESSION_EXPIRED: The refreshed access token was rejected. Please sign in again."
-        );
-      }
 
       if (!response.ok) {
         throw new Error(
@@ -335,7 +486,7 @@ function Chatbot() {
         !answer.trim()
       ) {
         throw new Error(
-          "The chatbot API returned no answer. Check the response format in career/views.py."
+          "The chatbot API returned no answer. Check career/views.py."
         );
       }
 
@@ -345,31 +496,24 @@ function Chatbot() {
         timestamp: Date.now(),
       };
 
+      const completedMessages = [
+        ...previousMessages,
+        assistantMessage,
+      ];
+
       if (
-        currentChatIdRef.current === chatIdForRequest
+        currentChatLocalIdRef.current ===
+        chatLocalIdForRequest
       ) {
-        setMessages((previousMessages) => [
-          ...previousMessages,
-          assistantMessage,
-        ]);
-      } else {
-        setChats((previousChats) =>
-          previousChats.map((chat) =>
-            chat.id === chatIdForRequest
-              ? {
-                  ...chat,
-                  messages: [
-                    ...(chat.messages || []),
-                    userMessage,
-                    assistantMessage,
-                  ],
-                  updatedAt: Date.now(),
-                }
-              : chat
-          )
-        );
+        setMessages(completedMessages);
       }
-    }      catch (error) {
+
+      // Save the completed conversation in PostgreSQL.
+      await saveChatConversation(
+        chatForRequest,
+        completedMessages
+      );
+    } catch (error) {
       console.error("VORA AI Error:", error);
 
       let readableError =
@@ -380,7 +524,6 @@ function Chatbot() {
         .replace("SESSION_EXPIRED: ", "")
         .replace("BACKEND_UNAVAILABLE: ", "");
 
-      // Show the error only once inside the conversation.
       setErrorMessage("");
 
       const errorMessageItem = {
@@ -391,21 +534,28 @@ function Chatbot() {
       };
 
       if (
-        currentChatIdRef.current === chatIdForRequest
+        currentChatLocalIdRef.current ===
+        chatLocalIdForRequest
       ) {
         setMessages((previousMessages) => [
           ...previousMessages,
           errorMessageItem,
         ]);
       }
+
+      if (error.message.includes("SESSION_EXPIRED:")) {
+        handleLogout();
+      }
     } finally {
-      // Always stop processing after success or failure.
       setLoading(false);
       sendingRef.current = false;
     }
   }
 
-  // Upload a PDF, DOC, or DOCX resume.
+  // --------------------------------------------------
+  // RESUME UPLOAD
+  // --------------------------------------------------
+
   async function handleResumeSelected(event) {
     const file = event.target.files?.[0];
 
@@ -437,8 +587,6 @@ function Chatbot() {
     setUploadMessage("");
 
     try {
-      let accessToken = await getAccessToken();
-
       const formData = new FormData();
 
       formData.append("resume_file", file);
@@ -447,39 +595,15 @@ function Chatbot() {
         "General career analysis"
       );
 
-      let response = await fetch(
+      const response = await authenticatedRequest(
         `${API_BASE_URL}/api/career/resume/upload/`,
         {
           method: "POST",
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-          },
           body: formData,
         }
       );
 
-      if (response.status === 401) {
-        accessToken = await refreshAccessToken();
-
-        response = await fetch(
-          `${API_BASE_URL}/api/career/resume/upload/`,
-          {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${accessToken}`,
-            },
-            body: formData,
-          }
-        );
-      }
-
       const data = await response.json().catch(() => ({}));
-
-      if (response.status === 401) {
-        throw new Error(
-          "Your session has expired. Please sign in again."
-        );
-      }
 
       if (!response.ok) {
         throw new Error(
@@ -497,24 +621,45 @@ function Chatbot() {
 
       setUploadMessage(successText);
 
-      setMessages((previousMessages) => [
-        ...previousMessages,
-        {
-          role: "assistant",
-          text: successText,
-          timestamp: Date.now(),
-        },
-      ]);
+      const uploadMessageItem = {
+        role: "assistant",
+        text: successText,
+        timestamp: Date.now(),
+      };
+
+      const updatedMessages = [
+        ...messages,
+        uploadMessageItem,
+      ];
+
+      setMessages(updatedMessages);
+
+      const currentChat = getCurrentChat();
+
+      if (currentChat) {
+        await saveChatConversation(
+          currentChat,
+          updatedMessages
+        );
+      }
     } catch (error) {
       console.error("Resume upload error:", error);
 
       setErrorMessage(
         error.message || "Unable to upload your resume."
       );
+
+      if (error.message.includes("SESSION_EXPIRED:")) {
+        handleLogout();
+      }
     } finally {
       setUploadingResume(false);
     }
   }
+
+  // --------------------------------------------------
+  // KEYBOARD INPUT
+  // --------------------------------------------------
 
   function handleKeyDown(event) {
     if (
@@ -527,46 +672,48 @@ function Chatbot() {
     }
   }
 
-  // Start a new conversation.
+  // --------------------------------------------------
+  // START NEW CHAT
+  // --------------------------------------------------
+
   function startNewChat() {
     if (sendingRef.current) return;
 
     const newChat = createNewChat();
 
-    currentChatIdRef.current = newChat.id;
+    currentChatLocalIdRef.current = newChat.localId;
 
-    setCurrentChatId(newChat.id);
+    setCurrentChatLocalId(newChat.localId);
     setMessages([]);
     setQuestion("");
     setErrorMessage("");
     setUploadMessage("");
 
-    sessionStorage.setItem(
-      CURRENT_CHAT_KEY,
-      newChat.id
-    );
-
-    setChats((previousChats) => [
-      newChat,
-      ...previousChats,
-    ]);
+    sessionStorage.removeItem(CURRENT_CHAT_KEY);
 
     setMenuOpen(false);
     setHistoryOpen(false);
   }
+
+  // --------------------------------------------------
+  // OPEN CHAT HISTORY
+  // --------------------------------------------------
 
   function openHistory() {
     setHistoryOpen(true);
     setMenuOpen(false);
   }
 
-  // Restore a saved conversation.
+  // --------------------------------------------------
+  // OPEN EXISTING CHAT
+  // --------------------------------------------------
+
   function openChat(chat) {
     if (sendingRef.current) return;
 
-    currentChatIdRef.current = chat.id;
+    currentChatLocalIdRef.current = chat.localId;
 
-    setCurrentChatId(chat.id);
+    setCurrentChatLocalId(chat.localId);
 
     setMessages(
       Array.isArray(chat.messages)
@@ -578,47 +725,80 @@ function Chatbot() {
     setErrorMessage("");
     setUploadMessage("");
 
-    sessionStorage.setItem(
-      CURRENT_CHAT_KEY,
-      chat.id
-    );
+    if (chat.id !== null && chat.id !== undefined) {
+      sessionStorage.setItem(
+        CURRENT_CHAT_KEY,
+        String(chat.id)
+      );
+    }
 
     setHistoryOpen(false);
     setMenuOpen(false);
   }
 
-  // Delete a conversation.
-  function deleteChat(chatId, event) {
+  // --------------------------------------------------
+  // DELETE CHAT FROM POSTGRESQL
+  // --------------------------------------------------
+
+  async function deleteChat(chat, event) {
     event.stopPropagation();
 
-    const updatedChats = chats.filter(
-      (chat) => chat.id !== chatId
-    );
+    if (!chat) return;
 
-    setChats(updatedChats);
+    try {
+      // Delete from database only if it has been saved.
+      if (chat.id !== null && chat.id !== undefined) {
+        const response = await authenticatedRequest(
+          `${API_BASE_URL}/api/career/chat-history/${chat.id}/delete/`,
+          {
+            method: "DELETE",
+          }
+        );
 
-    localStorage.setItem(
-      CHATS_KEY,
-      JSON.stringify(updatedChats)
-    );
+        const data = await response.json().catch(() => ({}));
 
-    if (chatId === currentChatIdRef.current) {
-      const newChat = createNewChat();
+        if (!response.ok) {
+          throw new Error(
+            data.error ||
+              data.detail ||
+              "Unable to delete conversation."
+          );
+        }
+      }
 
-      currentChatIdRef.current = newChat.id;
+      setChats((previousChats) =>
+        previousChats.filter(
+          (item) => item.localId !== chat.localId
+        )
+      );
 
-      setCurrentChatId(newChat.id);
-      setMessages([]);
-      setQuestion("");
-      setErrorMessage("");
-      setUploadMessage("");
+      if (
+        chat.localId === currentChatLocalIdRef.current
+      ) {
+        const newChat = createNewChat();
 
-      sessionStorage.setItem(
-        CURRENT_CHAT_KEY,
-        newChat.id
+        currentChatLocalIdRef.current = newChat.localId;
+
+        setCurrentChatLocalId(newChat.localId);
+        setMessages([]);
+        setQuestion("");
+        setErrorMessage("");
+        setUploadMessage("");
+
+        sessionStorage.removeItem(CURRENT_CHAT_KEY);
+      }
+    } catch (error) {
+      console.error("Delete chat error:", error);
+
+      setErrorMessage(
+        error.message || "Unable to delete chat."
       );
     }
   }
+
+  // --------------------------------------------------
+  // COPY MESSAGE
+  // --------------------------------------------------
 
   async function copyMessage(text) {
     try {
@@ -632,14 +812,25 @@ function Chatbot() {
     }
   }
 
+  // --------------------------------------------------
+  // LOGOUT
+  // --------------------------------------------------
+
   function handleLogout() {
     localStorage.removeItem(ACCESS_TOKEN_KEY);
     localStorage.removeItem(REFRESH_TOKEN_KEY);
 
     sessionStorage.removeItem(CURRENT_CHAT_KEY);
 
+    setChats([]);
+    setMessages([]);
+
     window.location.href = "/login";
   }
+
+  // --------------------------------------------------
+  // VISIBLE CHAT HISTORY
+  // --------------------------------------------------
 
   const visibleChats = chats
     .filter(
@@ -657,7 +848,7 @@ function Chatbot() {
         isExpanded ? "chatbot-expanded" : ""
       }`}
     >
-      {/* OUTER NAVBAR: hidden in fullscreen mode */}
+      {/* OUTER NAVBAR */}
       {!isExpanded && (
         <nav className="navbar chatbot-navbar">
           <div className="container-fluid chatbot-nav-content">
@@ -730,9 +921,7 @@ function Chatbot() {
             <div className="history-header">
               <div>
                 <h5>Chat History</h5>
-                <span>
-                  {visibleChats.length} chats
-                </span>
+                <span>{visibleChats.length} chats</span>
               </div>
 
               <button
@@ -758,11 +947,11 @@ function Chatbot() {
                 visibleChats.map((chat) => (
                   <div
                     className={
-                      chat.id === currentChatId
+                      chat.localId === currentChatLocalId
                         ? "history-item active-history-item"
                         : "history-item"
                     }
-                    key={chat.id}
+                    key={chat.localId}
                     onClick={() => openChat(chat)}
                     role="button"
                     tabIndex={0}
@@ -790,7 +979,7 @@ function Chatbot() {
                       type="button"
                       className="history-delete"
                       onClick={(event) =>
-                        deleteChat(chat.id, event)
+                        deleteChat(chat, event)
                       }
                       title="Delete chat"
                       aria-label="Delete chat"
@@ -810,7 +999,6 @@ function Chatbot() {
         <div className="row justify-content-center h-100">
           <div className="col-12 col-xl-9 col-xxl-8 h-100 chatbot-column">
             <div className="chatbot-card">
-              {/* Hide welcome banner in fullscreen mode */}
               {!isExpanded && (
                 <div className="chatbot-header text-center">
                   <div className="ai-badge">
@@ -829,7 +1017,7 @@ function Chatbot() {
               )}
 
               <div className="assistant-box">
-                {/* CHAT TITLE AND FULLSCREEN BUTTON */}
+                {/* CHAT TITLE */}
                 <div className="assistant-title">
                   <div className="assistant-title-left">
                     <div className="assistant-icon">
@@ -941,31 +1129,37 @@ function Chatbot() {
                           }
                         >
                           <div className="message-text">
-  {message.role === "user" ? (
-    message.text
-  ) : (
-    <ReactMarkdown
-      remarkPlugins={[remarkGfm]}
-      components={{
-        h1: ({ children }) => <h3>{children}</h3>,
-        h2: ({ children }) => <h4>{children}</h4>,
-        h3: ({ children }) => <h5>{children}</h5>,
-        hr: () => null,
-        a: ({ children, href }) => (
-          <a
-            href={href}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {children}
-          </a>
-        ),
-      }}
-    >
-      {message.text || ""}
-    </ReactMarkdown>
-  )}
-</div>
+                            {message.role === "user" ? (
+                              message.text
+                            ) : (
+                              <ReactMarkdown
+                                remarkPlugins={[remarkGfm]}
+                                components={{
+                                  h1: ({ children }) => (
+                                    <h3>{children}</h3>
+                                  ),
+                                  h2: ({ children }) => (
+                                    <h4>{children}</h4>
+                                  ),
+                                  h3: ({ children }) => (
+                                    <h5>{children}</h5>
+                                  ),
+                                  hr: () => null,
+                                  a: ({ children, href }) => (
+                                    <a
+                                      href={href}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                    >
+                                      {children}
+                                    </a>
+                                  ),
+                                }}
+                              >
+                                {message.text || ""}
+                              </ReactMarkdown>
+                            )}
+                          </div>
 
                           {message.role === "assistant" &&
                             !message.isError && (

@@ -60,15 +60,7 @@ function AppContent() {
       {/* SIGNUP */}
       <Route
         path="/signup"
-        element={
-          isAuthenticated ? (
-            <Navigate to="/welcome" replace />
-          ) : (
-            <Signup
-              onLogin={() => navigate("/login")}
-            />
-          )
-        }
+        element={<Signup />}
       />
 
       {/* OTP VERIFICATION */}
