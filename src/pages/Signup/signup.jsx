@@ -1,12 +1,13 @@
-import { useNavigate } from "react-router-dom";
-
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import "./signup.css";
 
 const API_BASE_URL =
   "https://vora-career-assistant-backend.onrender.com";
 
-function Signup({ onLogin, onSuccess }) {
+function Signup({ onLogin }) {
+  const navigate = useNavigate();
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
@@ -22,6 +23,7 @@ function Signup({ onLogin, onSuccess }) {
     event.preventDefault();
 
     setMessage("");
+    setMessageType("");
 
     if (!email.trim() || !password) {
       setMessage("Please enter email and password.");
@@ -32,6 +34,8 @@ function Signup({ onLogin, onSuccess }) {
     setLoading(true);
 
     try {
+      const normalizedEmail = email.trim().toLowerCase();
+
       const response = await fetch(
         `${API_BASE_URL}/api/auth/signup/`,
         {
@@ -40,7 +44,7 @@ function Signup({ onLogin, onSuccess }) {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            email: email.trim().toLowerCase(),
+            email: normalizedEmail,
             password: password,
           }),
         }
@@ -52,7 +56,8 @@ function Signup({ onLogin, onSuccess }) {
 
       if (!response.ok) {
         setMessage(
-          data.detail ||
+          data.message ||
+            data.detail ||
             data.error ||
             data.email?.[0] ||
             data.password?.[0] ||
@@ -64,30 +69,25 @@ function Signup({ onLogin, onSuccess }) {
       }
 
       // OTP SENT SUCCESSFULLY
-      if (data.email && data.message) {
-        // Store email temporarily for OTP verification
-        sessionStorage.setItem(
-          "vora_pending_email",
-          data.email
-        );
 
-        setMessage(
-          "OTP sent successfully! Please check your email for verification."
-        );
+      // Store email temporarily for OTP verification
+      sessionStorage.setItem(
+        "vora_pending_email",
+        data.email || normalizedEmail
+      );
 
-        setMessageType("success");
+      setMessage(
+        data.message ||
+          "OTP sent successfully! Please check your email."
+      );
 
-        setPassword("");
+      setMessageType("success");
 
-        // OTP verification navigation will be connected
-        // when the VerifyOTP component is added.
-      } else {
-        setMessage(
-          data.message || "Signup request completed."
-        );
+      // Clear password after successful OTP request
+      setPassword("");
 
-        setMessageType("success");
-      }
+      // Navigate to OTP verification page
+      navigate("/verify-otp");
 
     } catch (error) {
       console.error("Signup error:", error);
@@ -262,6 +262,8 @@ function Signup({ onLogin, onSuccess }) {
                     required
                   />
 
+                  {/* PASSWORD VISIBILITY TOGGLE */}
+
                   <button
                     type="button"
                     className="password-toggle"
@@ -279,8 +281,11 @@ function Signup({ onLogin, onSuccess }) {
                         : "Show password"
                     }
                   >
+
                     {showPassword ? (
-                      // EYE WITH SLASH
+
+                      /* EYE WITH SLASH */
+
                       <svg
                         viewBox="0 0 24 24"
                         width="21"
@@ -296,8 +301,11 @@ function Signup({ onLogin, onSuccess }) {
                         <path d="M9.9 5.2A11 11 0 0112 5c5 0 9 7 9 7a15 15 0 01-3 3.5" />
                         <path d="M6.2 6.2C3.5 8 3 12 3 12s4 7 9 7a10 10 0 004.1-.9" />
                       </svg>
+
                     ) : (
-                      // NORMAL EYE
+
+                      /* NORMAL EYE */
+
                       <svg
                         viewBox="0 0 24 24"
                         width="21"
@@ -311,7 +319,9 @@ function Signup({ onLogin, onSuccess }) {
                         <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" />
                         <circle cx="12" cy="12" r="3" />
                       </svg>
+
                     )}
+
                   </button>
 
                 </div>

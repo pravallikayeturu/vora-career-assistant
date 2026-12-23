@@ -455,3 +455,51 @@
   outline: 2px solid #00c6ff;
   border-radius: 4px;
 }
+
+/* =========================================
+   PASSWORD INPUT WITH SHOW / HIDE ICON
+========================================= */
+
+.password-input-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.password-input-wrapper input {
+  width: 100%;
+  padding-right: 48px;
+  box-sizing: border-box;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 5px;
+  border: none;
+  outline: none;
+  background: transparent;
+
+  color: #8b95a5;
+  cursor: pointer;
+  z-index: 2;
+
+  transition: color 0.2s ease;
+}
+
+.password-toggle:hover {
+  color: #00c6ff;
+}
+
+.password-toggle svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+  stroke: currentColor;
+}
