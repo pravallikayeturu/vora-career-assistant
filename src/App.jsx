@@ -21,24 +21,24 @@ function AppContent() {
     !!localStorage.getItem("vora_access_token")
   );
 
-  // Signup completed and OTP verified
+  // SIGNUP COMPLETED AND OTP VERIFIED
   const handleSignupSuccess = () => {
     setIsAuthenticated(true);
     navigate("/welcome", { replace: true });
   };
 
-  // Login completed
+  // LOGIN COMPLETED
   const handleLoginSuccess = () => {
     setIsAuthenticated(true);
     navigate("/dashboard", { replace: true });
   };
 
-  // Welcome → Chatbot
+  // WELCOME → CHATBOT
   const handleGoToChatbot = () => {
     navigate("/dashboard");
   };
 
-  // Logout
+  // LOGOUT
   const handleLogout = () => {
     localStorage.removeItem("vora_access_token");
     localStorage.removeItem("vora_refresh_token");
@@ -66,7 +66,6 @@ function AppContent() {
           ) : (
             <Signup
               onLogin={() => navigate("/login")}
-              onSuccess={handleSignupSuccess}
             />
           )
         }
@@ -79,7 +78,7 @@ function AppContent() {
           isAuthenticated ? (
             <Navigate to="/welcome" replace />
           ) : (
-            <VerifyOTP />
+            <VerifyOTP onSuccess={handleSignupSuccess} />
           )
         }
       />
@@ -123,7 +122,7 @@ function AppContent() {
         }
       />
 
-      {/* ANY WRONG URL */}
+      {/* INVALID URL */}
       <Route
         path="*"
         element={<Navigate to="/signup" replace />}
