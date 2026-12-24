@@ -335,32 +335,36 @@
   cursor: pointer;
 }
 
-
 /* ==============================
    MESSAGE
 ============================== */
 
 .signup-message {
-  padding: 12px;
-
+  padding: 13px 15px;
   margin-bottom: 20px;
-
   border-radius: 8px;
-
   font-size: 14px;
+  line-height: 1.5;
+  font-weight: 500;
+}
+
+.signup-message.success {
+  background: #052e2b;
+  color: #5eead4;
+  border: 1px solid #0f766e;
 }
 
 .signup-message.danger {
   background: #450a0a;
   color: #fca5a5;
+  border: 1px solid #991b1b;
 }
 
 .signup-message.warning {
   background: #422006;
   color: #fcd34d;
+  border: 1px solid #92400e;
 }
-
-
 /* ==============================
    MOBILE
 ============================== */

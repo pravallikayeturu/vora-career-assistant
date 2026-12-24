@@ -10,7 +10,6 @@ function Signup({ onLogin }) {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-
   const [showPassword, setShowPassword] = useState(false);
 
   const [message, setMessage] = useState("");
@@ -19,6 +18,7 @@ function Signup({ onLogin }) {
   const [loading, setLoading] = useState(false);
 
   // SIGNUP FUNCTION
+
   const handleSignup = async (event) => {
     event.preventDefault();
 
@@ -57,36 +57,30 @@ function Signup({ onLogin }) {
       if (!response.ok) {
         setMessage(
           data.message ||
-            data.detail ||
-            data.error ||
-            data.email?.[0] ||
-            data.password?.[0] ||
-            JSON.stringify(data)
+          data.detail ||
+          data.error ||
+          data.email?.[0] ||
+          data.password?.[0] ||
+          "Signup failed. Please try again."
         );
 
         setMessageType("danger");
         return;
       }
 
-      // OTP SENT SUCCESSFULLY
+      // STORE EMAIL FOR OTP VERIFICATION
 
-      // Store email temporarily for OTP verification
       sessionStorage.setItem(
         "vora_pending_email",
         data.email || normalizedEmail
       );
 
-      setMessage(
-        data.message ||
-          "OTP sent successfully! Please check your email."
-      );
+      // CLEAR PASSWORD
 
-      setMessageType("success");
-
-      // Clear password after successful OTP request
       setPassword("");
 
-      // Navigate to OTP verification page
+      // NAVIGATE TO OTP PAGE
+
       navigate("/verify-otp");
 
     } catch (error) {
@@ -141,8 +135,7 @@ function Signup({ onLogin }) {
             <h1>
               Build Your Career
               <br />
-              With{" "}
-              <span>VORA AI</span>
+              With <span>VORA AI</span>
             </h1>
 
             <p>
@@ -193,9 +186,7 @@ function Signup({ onLogin }) {
 
             <div className="signup-form-header">
 
-              <h2>
-                Create Your Account
-              </h2>
+              <h2>Create Your Account</h2>
 
               <p>
                 Start your AI-powered career journey
@@ -262,8 +253,6 @@ function Signup({ onLogin }) {
                     required
                   />
 
-                  {/* PASSWORD VISIBILITY TOGGLE */}
-
                   <button
                     type="button"
                     className="password-toggle"
@@ -284,8 +273,6 @@ function Signup({ onLogin }) {
 
                     {showPassword ? (
 
-                      /* EYE WITH SLASH */
-
                       <svg
                         viewBox="0 0 24 24"
                         width="21"
@@ -303,8 +290,6 @@ function Signup({ onLogin }) {
                       </svg>
 
                     ) : (
-
-                      /* NORMAL EYE */
 
                       <svg
                         viewBox="0 0 24 24"
@@ -342,7 +327,7 @@ function Signup({ onLogin }) {
 
             </form>
 
-            {/* LOGIN */}
+            {/* LOGIN LINK */}
 
             <div className="login-link">
 
